@@ -1,0 +1,3 @@
+Placement file: 'C:\Users\YASHWANTH\Downloads\Low_Voltage_Monitor_KiCad_Starter\Low_Voltage_Monitor_KiCad_Starter\KiCad\Low_Voltage_Monitor-all-pos.csv'.
+Info: Component count: 34.
+Info: Done.
