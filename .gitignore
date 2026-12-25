@@ -1,0 +1,18 @@
+# STM32 build output
+Debug/
+Release/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE temporary files
+.metadata/
+*.launch
+
+# OS files
+Thumbs.db
+.DS_Store

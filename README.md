@@ -417,214 +417,190 @@ TP5 and TP7 also need confirmation from the actual schematic.
 
 # 13. KiCad Design Progress
 
-The circuit is being developed using KiCad 10.
+The hardware design was developed using KiCad.
 
-The schematic contains the main power, microcontroller, sensor, communication, and reset sections.
+The schematic includes the following sections:
 
-### Reported completed work
+- STM32G071KBTxN microcontroller.
+- AP2112K-3.3 voltage regulator.
+- 5V power input.
+- Four analog sensor input channels.
+- RC input filtering.
+- UART communication interface.
+- SWD programming and debugging interface.
+- Reset circuit.
+- LED indicator.
+- Test points.
 
-- STM32G071KBTxN symbol placed.
-- AP2112K-3.3 regulator placed.
-- Power input connector added.
-- 3.3V power network established.
-- Four analog sensor channels connected.
-- UART connector connected.
-- SWD connector connected.
-- Reset circuit added.
-- LED and resistor added.
-- Test points added.
-- No Connect markers added for intentionally unused pins.
-- Electrical Rules Check previously reported zero errors.
+### Design Verification
 
-Zero ERC errors does not establish that the entire circuit is electrically correct. Independent schematic and datasheet verification is still necessary.
+- Schematic Electrical Rules Check (ERC): 0 errors.
+- PCB Design Rules Check (DRC): 0 errors.
+- Schematic-to-PCB component transfer completed.
+- PCB component placement and routing completed.
 
-# 14. Current PCB Development Status
+Zero ERC and DRC errors indicate that the configured KiCad checks passed. They do not independently guarantee complete electrical correctness.
 
-The first attempt to transfer the schematic into PCB Editor was performed using:
+# 14. Firmware Development
 
-Tools → Update PCB from Schematic.
+Firmware was developed using STM32CubeIDE for the STM32G071KBTxN microcontroller.
 
-The update log showed that U1 and U2 already had footprints assigned.
+### ADC Configuration
 
-### Existing footprints
+- ADC resolution: 12-bit.
+- ADC conversion mode: Scan.
+- Number of channels: 4.
+- ADC channels: ADC1_IN0, ADC1_IN1, ADC1_IN4 and ADC1_IN5.
+- Sampling configuration: 160.5 ADC cycles.
+- Sample averaging: 8 samples per channel.
 
-| Component | Assigned footprint |
+### Pin Mapping
+
+| Function | STM32 Pin |
 |---|---|
-| U1 | Package_TO_SOT_SMD:SOT-23-5 |
-| U2 | Package_QFP:LQFP-32_7x7mm_P0.8mm |
+| ADC Channel 1 | PA0 |
+| ADC Channel 2 | PA1 |
+| UART TX | PA2 |
+| UART RX | PA3 |
+| ADC Channel 3 | PA4 |
+| ADC Channel 4 | PA5 |
+| SWDIO | PA13 |
+| SWCLK | PA14 |
+| Reset | PF2/NRST |
 
-### Problem encountered
+### Voltage Conversion
 
-KiCad reported errors such as:
+The firmware converts ADC readings into millivolts using:
 
-Cannot add C3 (no footprint assigned).
+`Voltage (mV) = ADC Value × 3300 / 4095`
 
-The same issue was reported for several capacitors, resistors, connectors, the LED, switch, and test points.
+This calculation assumes a 3300 mV ADC reference supply.
 
-This means the schematic symbols exist, but their PCB footprints have not yet been assigned.
+The displayed values represent the estimated voltage at the MCU ADC input pins. Sensor-specific scaling and calibration have not yet been defined.
 
-# 15. Remaining Development Tasks
+### UART Configuration
 
-## Phase 1: Complete Footprint Assignment
+- Interface: USART2.
+- Baud rate: 115200.
+- Data format: 8 data bits, no parity, 1 stop bit.
+- Transmission: ADC readings and system status.
 
-Open:
+### Firmware Diagnostics
 
-Schematic Editor → Tools → Assign Footprints.
+The firmware includes:
 
-Assign appropriate footprints to:
+- ADC acquisition status checking.
+- ADC error counting.
+- Zero-value handling when an ADC sequence fails.
+- UART status reporting.
+- Four-channel voltage reporting.
 
-- C1–C10.
-- R1–R6.
-- D1.
-- J1–J7.
-- SW1.
-- TP1–TP7.
+# 15. Python Serial Monitoring Application
 
-Footprint selection must consider:
-- Actual component package.
-- Physical dimensions.
-- Pad spacing.
-- Connector pitch.
-- Through-hole versus surface-mount construction.
-- Availability of the actual component.
+A Python application was developed to receive and interpret the STM32 UART output.
 
-Do not select footprints randomly.
+### Features
 
-## Phase 2: Transfer Components to PCB Editor
+- Serial communication using PySerial.
+- Configurable COM port.
+- 115200 baud configuration.
+- Parsing of four-channel voltage readings.
+- Display of system status.
+- ADC error reporting.
+- Invalid serial-data handling.
+- Simulation mode for software testing.
 
-After footprint assignment:
+The application supports simulation mode and a real serial communication mode.
 
-1. Save the schematic.
-2. Open PCB Editor.
-3. Select Update PCB from Schematic.
-4. Confirm that all components are transferred.
-5. Check for missing footprints and import errors.
+Physical UART communication has not yet been validated because a physical STM32 board is not available.
 
-## Phase 3: PCB Placement
+# 16. Software Build and Testing
 
-Arrange components logically.
+### STM32 Firmware Build
 
-Suggested placement:
+The firmware was successfully compiled using STM32CubeIDE.
 
-- Power input and regulator near the power entry.
-- STM32 near the central area.
-- Sensor connectors near the board edge.
-- UART and SWD connectors in accessible locations.
-- Reset switch and LED where convenient.
-- Decoupling capacitors close to their associated IC pins.
-- Test points in accessible locations.
+The build completed without compilation errors.
 
-## Phase 4: PCB Routing
+### Python Unit Testing
 
-Route:
-- 5V power.
-- 3.3V power.
-- Ground connections.
-- Four analog channels.
-- UART TX/RX.
-- SWD signals.
-- Reset signal.
-- LED control.
+Automated tests were implemented using Python's `unittest` framework.
 
-Use suitable trace widths and clearances based on current, manufacturing requirements, and the PCB manufacturer's capabilities.
+Command:
 
-A ground plane can be considered after checking the board layout.
+`python -m unittest -v test_serial_monitor.py`
 
-## Phase 5: PCB Verification
+Test cases:
 
-Run:
-- Electrical Rules Check (ERC).
-- Design Rules Check (DRC).
+1. Valid serial data parsing.
+2. ADC error status handling.
+3. Invalid serial data handling.
 
-Inspect:
-- Unconnected pads.
-- Short circuits.
-- Clearance violations.
-- Incorrect footprints.
-- Connector pin numbering.
-- Power and ground connections.
-- Silkscreen readability.
+Result:
 
-## Phase 6: Hardware Validation
+- Total tests: 3.
+- Passed: 3.
+- Failed: 0.
 
-Before connecting the complete system:
+These tests verify the Python application's parsing and status-handling logic using software test data. They do not constitute physical ADC or UART hardware validation.
 
-1. Inspect the manufactured PCB.
-2. Verify the power input and ground.
-3. Check the regulator output.
-4. Verify the 3.3V supply.
-5. Check for abnormal heating.
-6. Verify SWD communication.
-7. Test UART communication.
-8. Test each analog input separately.
-9. Validate firmware ADC readings.
-10. Compare readings with known input signals.
+# 17. Remaining Development and Validation
 
-# 16. Firmware Development Plan
+The following items remain open:
 
-The hardware provides the foundation for embedded firmware development.
+1. Define the exact sensors connected to CH1–CH4.
+2. Establish sensor output voltage ranges.
+3. Determine sensor-specific scaling and calibration.
+4. Validate ADC readings using actual input signals.
+5. Verify physical UART communication.
+6. Validate the complete system using the physical hardware.
+7. Confirm the actual ADC reference voltage for accurate measurements.
 
-Suggested firmware modules:
-
-### Module 1: GPIO Initialization
-Configure the required digital pins.
-
-### Module 2: ADC Initialization
-Configure PA0, PA1, PA4, and PA5 as analog inputs.
-
-### Module 3: ADC Acquisition
-Read all four analog channels.
-
-### Module 4: Signal Processing
-Apply suitable filtering or averaging if required by the application.
-
-### Module 5: UART Initialization
-Configure UART communication using PA2 and PA3.
-
-### Module 6: Data Transmission
-Send the acquired sensor readings to an external computer.
-
-### Module 7: Diagnostics
-Report communication errors and system status.
-
-The sampling rate, ADC resolution settings, calibration method, and UART protocol should be finalized during firmware development.
-
-# 17. Important Design Questions Still to Be Finalized
-
-The following details must be established before declaring the design production-ready:
-
-1. What exact sensors will be connected to CH1–CH4?
-2. What are the minimum and maximum sensor output voltages?
-3. What engineering units should the measurements represent?
-4. What sampling frequency is required?
-5. Is additional input protection required?
-6. What UART baud rate and data format will be used?
-7. What should the LED indicate?
-8. What are the exact assignments of TP3–TP7?
-9. Are all component footprints compatible with the intended physical components?
-10. What PCB dimensions and connector positions are required?
-
-These decisions determine whether the current circuit needs additional components or modifications.
+The PCB design checks and firmware software tests have been completed, but physical hardware validation remains outstanding.
 
 # 18. Final Project Summary
 
-The Low Voltage Monitor is an STM32-based analog monitoring platform.
+The STM32-Based Four-Channel Low-Voltage Monitoring System is an embedded monitoring project built around the STM32G071KBTxN microcontroller.
 
-Its hardware consists of:
+### Hardware Design
 
-- A 5V input power section.
-- An AP2112K-3.3 regulator.
-- An STM32G071KBTxN microcontroller.
-- Four analog sensor input channels.
+- Four analog input channels.
+- 5V input and 3.3V regulation.
+- STM32G071KBTxN microcontroller.
+- UART communication interface.
+- SWD programming interface.
+- Reset circuit.
 - RC input filtering.
-- UART communication.
-- SWD programming and debugging.
-- A reset circuit.
-- An LED indicator.
-- Multiple test points.
+- LED indicator and test points.
 
-The schematic has been developed, and the next major task is to complete footprint assignment and PCB layout.
+### Firmware
 
-After PCB verification and manufacturing, the next stage will be firmware development and hardware testing.
+- Four-channel 12-bit ADC acquisition.
+- Eight-sample averaging.
+- Millivolt conversion.
+- UART data transmission.
+- ADC error monitoring.
+- System status reporting.
 
-**Current priority: Complete PCB footprint assignment without changing the existing circuit connections unless a design verification identifies a problem.**
+### Software
+
+- Python serial monitoring application.
+- PySerial integration.
+- Serial-data parsing.
+- Simulation mode.
+- Automated unit tests.
+
+### Current Project Status
+
+| Area | Status |
+|---|---|
+| KiCad schematic | Completed |
+| PCB layout | Completed |
+| ERC verification | 0 errors |
+| DRC verification | 0 errors |
+| STM32 firmware | Successfully built |
+| Python serial monitor | Implemented |
+| Python unit tests | 3/3 passed |
+| Physical hardware validation | Pending |
+
+**Project focus:** Embedded firmware development, four-channel analog acquisition, UART communication, and Python-based monitoring.
